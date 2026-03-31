@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cart</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial, sans-serif;background:#000;color:#fff}
+.container{max-width:1100px;margin:auto;padding:20px}
+h1{text-align:center;letter-spacing:2px;margin-bottom:20px}
+
+.cart-grid{display:grid;grid-template-columns:2fr 1fr;gap:20px}
+.card{background:#111;border:1px solid #333;border-radius:16px;padding:20px}
+
+.cart-item{display:flex;gap:15px;align-items:center;border-bottom:1px solid #222;padding:12px 0}
+.cart-item:last-child{border-bottom:none}
+
+.cart-img{width:70px;height:70px;border-radius:10px;object-fit:cover;border:1px solid #333}
+
+.item-info{flex:1}
+.item-name{font-weight:bold}
+
+.qty-controls{display:flex;align-items:center;gap:8px}
+.qty-btn{background:#fff;color:#000;border:none;padding:5px 10px;border-radius:6px;cursor:pointer}
+.qty{min-width:20px;text-align:center}
+
+.remove-btn{background:none;border:1px solid #444;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
+.remove-btn:hover{background:#fff;color:#000}
+
+.summary-item{display:flex;justify-content:space-between;margin:10px 0}
+.total{font-weight:bold;font-size:18px}
+
+button.checkout-btn{width:100%;padding:12px;background:#fff;color:#000;border:none;border-radius:10px;font-weight:bold;cursor:pointer}
+button.checkout-btn:hover{background:#ccc}
+
+input.coupon{width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#000;color:#fff;margin-top:10px}
+button.apply-btn{margin-top:10px;width:100%;padding:10px;border:none;border-radius:8px;background:#fff;color:#000;cursor:pointer}
+
+.empty{text-align:center;padding:40px 0;color:#aaa}
+
+.back-btn{display:inline-block;margin-bottom:15px;color:#fff;text-decoration:none;border:1px solid #333;padding:8px 14px;border-radius:999px;font-size:13px}
+
+/* Global Cart Badge */
+.cart-icon{position:fixed;top:20px;right:20px;cursor:pointer}
+.cart-count{background:#fff;color:#000;border-radius:50%;padding:4px 8px;font-size:12px;margin-left:5px}
+
+@media(max-width:900px){
+  .cart-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- Global Cart Icon -->
+<div class="cart-icon" onclick="goCheckout()">🛒 <span class="cart-count" id="cartCount">0</span></div>
+
+<div class="container">
+<a href="index.html" class="back-btn">← Back to Home</a>
+<h1>YOUR CART</h1>
+
+<div class="cart-grid">
+
+<div class="card" id="cartItems"></div>
+
+<div class="card">
+<h2>Summary</h2>
+<div class="summary-item"><span>Items</span><span id="itemCount">0</span></div>
+<div class="summary-item"><span>Discount</span><span id="discount">₹0</span></div>
+<div class="summary-item"><span>Shipping</span><span id="shipping">₹50</span></div>
+<div class="summary-item total"><span>Total</span><span id="totalPrice">₹0</span></div>
+
+
+<button class="checkout-btn" onclick="goCheckout()">Proceed to Checkout</button>
+</div>
+
+</div>
+</div>
+
+<script>
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+let discountValue = 0;
+let shippingCharge = 50; // default shipping
+
+function updateCartCount(){
+  document.getElementById("cartCount").innerText = cart.length;
+}
+
+function renderCart(){
+  const container = document.getElementById("cartItems");
+  container.innerHTML = "";
+
+  if(cart.length === 0){
+    container.innerHTML = "<div class='empty'>Your cart is empty</div>";
+    document.getElementById("itemCount").innerText = 0;
+    document.getElementById("totalPrice").innerText = "₹0";
+    return;
+  }
+
+  let total = 0;
+
+  cart.forEach((item,index)=>{
+    const div = document.createElement("div");
+    div.className = "cart-item";
+
+    div.innerHTML = `
+      <img src="${item.image || 'https://via.placeholder.com/70'}" class="cart-img">
+      <div class="item-info">
+        <div class="item-name">${item.name}</div>
+        <div>₹${item.price}</div>
+      </div>
+      <div class="qty-controls">
+        <button class="qty-btn" onclick="changeQty(${index}, -1)">-</button>
+        <span class="qty">${item.qty || 1}</span>
+        <button class="qty-btn" onclick="changeQty(${index}, 1)">+</button>
+      </div>
+      <button class="remove-btn" onclick="removeItem(${index})">Remove</button>
+    `;
+
+    container.appendChild(div);
+    total += item.price * (item.qty || 1);
+  });
+
+  // Free shipping over ₹1000
+if(total > 1000){ shippingCharge = 0; } else { shippingCharge = 50; }
+
+const finalTotal = total - discountValue + shippingCharge;
+
+  document.getElementById("itemCount").innerText = cart.length;
+  document.getElementById("totalPrice").innerText = "₹" + finalTotal;
+document.getElementById("shipping").innerText = shippingCharge === 0 ? "FREE" : "₹" + shippingCharge;
+  document.getElementById("discount").innerText = "₹" + discountValue;
+
+  updateCartCount();
+}
+
+function changeQty(index, delta){
+  cart[index].qty = (cart[index].qty || 1) + delta;
+  if(cart[index].qty <= 0) cart.splice(index,1);
+  saveCart();
+}
+
+function removeItem(index){
+  cart.splice(index,1);
+  saveCart();
+}
+
+function saveCart(){
+  localStorage.setItem("cart", JSON.stringify(cart));
+  renderCart();
+}
+
+function applyCoupon(){
+  const code = document.getElementById("couponInput").value;
+
+  if(code === "SAVE10"){
+    discountValue = 100;
+    alert("Coupon Applied: ₹100 OFF");
+  } else {
+    discountValue = 0;
+    alert("Invalid Coupon");
+  }
+
+  renderCart();
+}
+
+function goCheckout(){
+  window.location.href = "checkout.html";
+}
+
+updateCartCount();
+renderCart();
+</script>
+</body>
+</html>

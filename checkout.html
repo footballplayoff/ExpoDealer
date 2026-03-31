@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial, sans-serif;margin:0;background:#000;color:#fff}
+.container{max-width:1100px;margin:auto;padding:20px}
+
+h1{text-align:center;letter-spacing:2px;margin-bottom:20px}
+
+/* Steps */
+.steps{display:flex;justify-content:space-between;gap:10px;margin-bottom:25px}
+.step{flex:1;text-align:center;padding:10px;border:1px solid #333;border-radius:999px;font-size:13px;opacity:.5;transition:.3s}
+.step.active{opacity:1;border-color:#fff}
+
+.checkout{display:grid;grid-template-columns:2fr 1fr;gap:25px}
+.card{background:#111;padding:25px;border-radius:16px;border:1px solid #333;transition:.3s}
+.card:hover{border-color:#555}
+
+/* Sticky summary */
+.summary{position:sticky;top:20px;height:fit-content}
+
+h2{margin-bottom:15px}
+
+/* Floating inputs */
+.field{position:relative;margin-bottom:18px}
+.field input,.field select{
+  width:100%;padding:16px 12px 12px;border-radius:10px;border:1px solid #444;background:#000;color:#fff;font-size:14px
+}
+.field label{
+  position:absolute;left:12px;top:14px;color:#aaa;font-size:13px;pointer-events:none;transition:.2s;background:#000;padding:0 4px
+}
+.field input:focus+label,
+.field input:not(:placeholder-shown)+label,
+.field select:focus+label,
+.field select:not([value=""])+label{
+  top:-7px;font-size:11px;color:#fff
+}
+
+button{width:100%;padding:14px;background:#fff;border:none;border-radius:12px;color:#000;font-size:16px;font-weight:bold;cursor:pointer;transition:.3s}
+button:hover{background:#ccc}
+
+.summary-item{display:flex;justify-content:space-between;margin-bottom:12px;font-size:15px}
+.total{font-weight:bold;font-size:18px}
+hr{border:0;border-top:1px solid #333;margin:15px 0}
+
+/* Responsive */
+@media(max-width:900px){
+  .checkout{grid-template-columns:1fr}
+  .summary{position:relative;top:0}
+}
+@media(max-width:500px){
+  h1{font-size:20px}
+  .step{font-size:11px;padding:8px}
+}
+.back-btn{
+  display:inline-block;
+  margin-bottom:15px;
+  color:#fff;
+  text-decoration:none;
+  border:1px solid #333;
+  padding:8px 14px;
+  border-radius:999px;
+  font-size:13px;
+  transition:0.3s;
+}
+.back-btn:hover{
+  background:#fff;
+  color:#000;
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- Back Button -->
+<a href="index.html" class="back-btn">Back to Home</a>
+<h1>CHECKOUT</h1>
+
+<!-- Steps -->
+<div class="steps">
+  <div class="step active" id="step1">Details</div>
+
+</div>
+
+<div class="checkout">
+
+<!-- Billing Section -->
+<div class="card">
+<h2>Order Details</h2>
+<form id="checkoutForm">
+
+<div class="field">
+<input type="text" required placeholder=" ">
+<label>Full Name</label>
+</div>
+
+<div class="field">
+<input type="text" required placeholder=" ">
+<label>Phone No</label>
+</div>
+
+<div class="field">
+<input type="email" required placeholder=" ">
+<label>Email</label>
+</div>
+
+<div class="field">
+<input type="text" required placeholder=" ">
+<label>Address</label>
+</div>
+
+<div class="field">
+<input type="text" required placeholder=" ">
+<label>Size</label>
+</div>
+
+<button type="submit">Continue</button>
+</form>
+</div>
+
+
+</div>
+
+<script>
+const form = document.getElementById('checkoutForm');
+
+form.addEventListener('submit', function(e) {
+  e.preventDefault();
+
+  const inputs = this.querySelectorAll('input, select');
+  let valid = true;
+  let orderDetails = '';
+
+  inputs.forEach(input => {
+    if (!input.value) {
+      valid = false;
+      input.style.borderColor = 'red';
+    } else {
+      input.style.borderColor = '#444';
+      orderDetails += `${input.previousElementSibling ? input.previousElementSibling.innerText : input.placeholder || input.name}: ${input.value}\n`;
+    }
+  });
+
+  if (!valid) {
+    alert('⚠️ Please fill all fields');
+    return;
+  }
+
+  // Construct WhatsApp message text (encodeURI for URL)
+  let message = encodeURIComponent(
+    `New order from ExpoDealer:\n\n${orderDetails}`
+  );
+
+  // Your WhatsApp number with country code, e.g. '+911234567890'
+  const phoneNumber = '919446841339';
+
+  // WhatsApp URL to open chat with prefilled message
+  const waUrl = `https://wa.me/${919446841339}?text=${message}`;
+
+  // Open WhatsApp chat in new tab
+  window.open(waUrl, '_blank');
+
+  // Optionally reset form and show confirmation
+  alert('✅ Your order details are sent via WhatsApp!');
+  form.reset();
+});
+
+</script>
+</body>
+</html>

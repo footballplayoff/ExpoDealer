@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ExpoDealer Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet" />
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Poppins',sans-serif;background:#f9f9f9;color:#222;transition:0.4s;padding:20px;}
+  header {
+    position: sticky;
+    top: 0;
+    background: #111;
+    color: #fff;
+    padding: 15px 20px;
+    font-weight: 600;
+    font-size: 22px;
+    text-align: center;
+    margin-bottom: 15px;
+    border-radius: 12px;
+  }
+  form {
+    max-width: 600px;
+    margin: auto;
+    background: #fff;
+    padding: 15px 20px;
+    border-radius: 12px;
+    box-shadow: 0 5px 15px rgb(0 0 0 / 0.1);
+  }
+  input, select, textarea, button {
+    width: 100%;
+    padding: 10px 12px;
+    margin-top: 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  select {
+    background: #fff;
+  }
+  textarea {
+    resize: vertical;
+  }
+  #preview {
+    margin-top: 10px;
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 10px;
+  }
+  button {
+    background: #111;
+    color: #fff;
+    border: none;
+    margin-top: 15px;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+  button:hover {
+    background: #333;
+  }
+  #cancelEditBtn {
+    background: #555;
+  }
+  #cancelEditBtn:hover {
+    background: #777;
+  }
+
+  .products-list {
+    max-width: 600px;
+    margin: 30px auto 0 auto;
+  }
+  .product-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+    background: #fff;
+    padding: 12px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.07);
+  }
+  .product-item img {
+    width: 100px;
+    height: 75px;
+    object-fit: cover;
+    border-radius: 12px;
+    margin-right: 15px;
+  }
+  .product-info {
+    flex-grow: 1;
+  }
+  .product-info h4 {
+    margin-bottom: 4px;
+  }
+  .product-info p {
+    font-size: 14px;
+    margin: 2px 0;
+    color: #555;
+  }
+  .badge {
+    display: inline-block;
+    font-weight: 600;
+    padding: 2px 10px;
+    margin-top: 6px;
+    border-radius: 9999px;
+    font-size: 12px;
+    user-select: none;
+  }
+  .badge.offer {
+    background-color: #dc3545; /* red */
+    color: white;
+  }
+  .badge.arrival {
+    background-color: #daa520; /* golden */
+    color: white;
+  }
+  .badge.stockout {
+    background-color: gray;
+    color: white;
+  }
+  .actions button {
+    margin-left: 12px;
+    padding: 6px 12px;
+    font-size: 14px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    color: white;
+  }
+  .actions button.edit {
+    background: #007bff;
+  }
+  .actions button.delete {
+    background: #dc3545;
+  }
+  .actions button.edit:hover {
+    background: #0056b3;
+  }
+  .actions button.delete:hover {
+    background: #b02a37;
+  }
+</style>
+</head>
+<body>
+<header>ExpoDealer Admin - Manage Products</header>
+
+<form id="productForm" onsubmit="submitProduct(event)">
+  <input type="text" id="name" placeholder="Product Name" autocomplete="off" />
+  <input type="number" id="price" placeholder="Price" min="0" />
+  
+  <label for="badge">Product Badge</label>
+  <select id="badge">
+    <option value="">None</option>
+    <option value="offer">Offer (Red)</option>
+    <option value="arrival">Arrival (Golden)</option>
+    <option value="stockout">Stockout (Grey)</option>
+  </select>
+  
+  <input type="file" id="image" accept="image/*" />
+  <img id="preview" alt="Image preview" />
+  <textarea id="desc" rows="3" placeholder="Product Description"></textarea>
+
+  <button type="submit" id="submitBtn">Add Product</button>
+  <button type="button" id="cancelEditBtn" style="display:none;" onclick="cancelEdit()">Cancel Edit</button>
+</form>
+
+<section class="products-list" id="productsList"></section>
+
+<script>
+  let products = JSON.parse(localStorage.getItem("products")) || [];
+  let editProductId = null;
+
+  const imageInput = document.getElementById("image");
+  const preview = document.getElementById("preview");
+  const submitBtn = document.getElementById("submitBtn");
+  const cancelEditBtn = document.getElementById("cancelEditBtn");
+  const productsList = document.getElementById("productsList");
+
+  imageInput.addEventListener("change", () => {
+    const file = imageInput.files[0];
+    if (!file) {
+      preview.src = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      preview.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function renderProducts() {
+    productsList.innerHTML = "";
+    if (products.length === 0) {
+      productsList.innerHTML = "<p>No products found.</p>";
+      return;
+    }
+    products.forEach(p => {
+      const div = document.createElement("div");
+      div.className = "product-item";
+
+      let badgeHtml = "";
+      if (p.badge === "offer") badgeHtml = '<span class="badge offer">Offer</span>';
+      else if (p.badge === "arrival") badgeHtml = '<span class="badge arrival">Arrival</span>';
+      else if (p.badge === "stockout") badgeHtml = '<span class="badge stockout">Stockout</span>';
+
+      div.innerHTML = `
+        <img src="${p.img}" alt="${p.name}" />
+        <div class="product-info">
+          <h4>${p.name}</h4>
+          <p>₹${p.price}</p>
+          ${badgeHtml}
+          <p>${p.desc}</p>
+        </div>
+        <div class="actions">
+          <button class="edit" onclick="editProduct(${p.id})">Edit</button>
+          <button class="delete" onclick="deleteProduct(${p.id})">Delete</button>
+        </div>
+      `;
+      productsList.appendChild(div);
+    });
+  }
+
+  function submitProduct(event) {
+    event.preventDefault();
+    const name = document.getElementById("name").value.trim();
+    const price = document.getElementById("price").value.trim();
+    const badge = document.getElementById("badge").value;
+    const img = preview.src;
+    const desc = document.getElementById("desc").value.trim();
+
+    if(!name || !price || !img || img === "" || !desc) {
+      alert("Please fill in all fields and select an image.");
+      return;
+    }
+
+    if(editProductId) {
+      const index = products.findIndex(p => p.id === editProductId);
+      if(index !== -1) {
+        products[index].name = name;
+        products[index].price = parseFloat(price);
+        products[index].badge = badge;
+        products[index].img = img;
+        products[index].desc = desc;
+        alert("Product updated!");
+      }
+      editProductId = null;
+      submitBtn.textContent = "Add Product";
+      cancelEditBtn.style.display = "none";
+    } else {
+      const newProduct = {
+        id: Date.now(),
+        name,
+        price: parseFloat(price),
+        badge,
+        img,
+        desc
+      };
+      products.push(newProduct);
+      alert("Product added!");
+    }
+    localStorage.setItem("products", JSON.stringify(products));
+    clearForm();
+    renderProducts();
+  }
+
+  function editProduct(id) {
+    const product = products.find(p => p.id === id);
+    if(!product) return;
+    editProductId = id;
+    document.getElementById("name").value = product.name;
+    document.getElementById("price").value = product.price;
+    document.getElementById("badge").value = product.badge || "";
+    preview.src = product.img;
+    document.getElementById("desc").value = product.desc;
+    submitBtn.textContent = "Update Product";
+    cancelEditBtn.style.display = "block";
+    imageInput.value = "";
+  }
+
+  function deleteProduct(id) {
+    if(confirm("Are you sure to delete this product?")) {
+      products = products.filter(p => p.id !== id);
+      localStorage.setItem("products", JSON.stringify(products));
+      if(editProductId === id) {
+        clearForm();
+        editProductId = null;
+        submitBtn.textContent = "Add Product";
+        cancelEditBtn.style.display = "none";
+      }
+      renderProducts();
+    }
+  }
+
+  function clearForm() {
+    document.getElementById("name").value = "";
+    document.getElementById("price").value = "";
+    document.getElementById("badge").value = "";
+    document.getElementById("desc").value = "";
+    preview.src = "";
+    imageInput.value = "";
+  }
+
+  function cancelEdit() {
+    clearForm();
+    editProductId = null;
+    submitBtn.textContent = "Add Product";
+    cancelEditBtn.style.display = "none";
+  }
+
+  // Initial render
+  renderProducts();
+</script>
+</body>
+</html>
